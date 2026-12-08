@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wire Transfer Notification Service</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', system-ui, sans-serif; background: #f4f5f7; color: #333; }
+        header { background: #1a1a2e; color: #fff; padding: 1rem 2rem; display: flex; align-items: center; gap: 1rem; }
+        header h1 { font-size: 1.3rem; font-weight: 600; }
+        header span { font-size: 0.85rem; opacity: 0.7; }
+        .container { max-width: 900px; margin: 2rem auto; padding: 0 1rem; }
+        .card { background: #fff; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); padding: 1.5rem; margin-bottom: 1.5rem; }
+        .card h2 { font-size: 1.1rem; margin-bottom: 1rem; color: #1a1a2e; }
+        form { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+        label { font-size: 0.85rem; font-weight: 500; }
+        input, select, textarea { width: 100%; padding: 0.5rem; border: 1px solid #ddd; border-radius: 4px; font-size: 0.9rem; }
+        textarea { grid-column: 1 / -1; min-height: 60px; }
+        .btn { grid-column: 1 / -1; background: #e00; color: #fff; border: none; padding: 0.6rem; border-radius: 4px; cursor: pointer; font-size: 0.9rem; }
+        .btn:hover { background: #c00; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+        th { text-align: left; padding: 0.5rem; border-bottom: 2px solid #eee; color: #666; }
+        td { padding: 0.5rem; border-bottom: 1px solid #f0f0f0; }
+        .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 0.75rem; font-weight: 600; }
+        .badge-sent { background: #d4edda; color: #155724; }
+        .badge-pending { background: #fff3cd; color: #856404; }
+        .badge-failed { background: #f8d7da; color: #721c24; }
+        .empty { text-align: center; color: #999; padding: 2rem; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Acme Inc. &mdash; Wire Transfer Notification Service</h1>
+        <span>v1.0.0</span>
+    </header>
+    <div class="container">
+        <div class="card">
+            <h2>Send Notification</h2>
+            <form id="sendForm">
+                <div><label>Channel</label><select id="channel"><option>EMAIL</option><option>SMS</option><option>WEBHOOK</option></select></div>
+                <div><label>Recipient</label><input id="recipient" placeholder="ops@acme.com"></div>
+                <div><label>Subject</label><input id="subject" placeholder="Wire WT-1001 completed"></div>
+                <div><label>Body</label><input id="body" placeholder="Transfer completed successfully."></div>
+                <button type="submit" class="btn">Send Notification</button>
+            </form>
+        </div>
+        <div class="card">
+            <h2>Notification History</h2>
+            <div id="history"><p class="empty">No notifications sent yet.</p></div>
+        </div>
+    </div>
+    <script>
+        async function refresh() {
+            const res = await fetch('/api/notifications');
+            const data = await res.json();
+            const el = document.getElementById('history');
+            if (!data.length) { el.innerHTML = '<p class="empty">No notifications sent yet.</p>'; return; }
+            let html = '<table><tr><th>ID</th><th>Channel</th><th>Recipient</th><th>Subject</th><th>Status</th><th>Time</th></tr>';
+            data.forEach(n => {
+                const cls = 'badge badge-' + (n.status || 'pending').toLowerCase();
+                html += `<tr><td>${n.id}</td><td>${n.channel}</td><td>${n.recipient}</td><td>${n.subject}</td><td><span class="${cls}">${n.status}</span></td><td>${n.timestamp}</td></tr>`;
+            });
+            el.innerHTML = html + '</table>';
+        }
+        document.getElementById('sendForm').addEventListener('submit', async e => {
+            e.preventDefault();
+            await fetch('/api/notifications', {
+                method: 'POST', headers: {'Content-Type':'application/json'},
+                body: JSON.stringify({
+                    channel: document.getElementById('channel').value,
+                    recipient: document.getElementById('recipient').value,
+                    subject: document.getElementById('subject').value,
+                    body: document.getElementById('body').value
+                })
+            });
+            refresh();
+        });
+        refresh();
+    </script>
+</body>
+</html>
